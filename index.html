@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ちいかわ国語 解答用紙</title>
+<style>
+  :root {
+    --paper: #fffdf7;
+    --ink: #22201c;
+    --sub: #6b665c;
+    --line: #8a8477;
+    --sheet-h: 640px;
+    --line-soft: #cfc9bb;
+    --accent: #2f5d50;
+    --warn: #b3261e;
+    --bg: #efece3;
+    --cell: 22px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Hiragino Sans", "Yu Gothic", "Noto Sans JP", Meiryo, sans-serif;
+    font-size: 16px; line-height: 1.7;
+  }
+  .page { max-width: 760px; margin: 0 auto; padding: 20px 14px 56px; }
+  h1 {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+    font-size: 24px; font-weight: 600; letter-spacing: .12em; text-align: center; margin: 4px 0 2px;
+  }
+  .kai { text-align: center; color: var(--sub); margin: 0 0 14px; font-size: 14px; }
+  .notice { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 8px; padding: 16px; text-align: center; }
+
+  /* ---- 解答用紙（たて書き） ---- */
+  /* 横スクロールは、よこ書きの外枠（.scroller）で受け持つ。
+     たて書きの要素そのものをスクロールさせると、iPhoneのSafariで続きの判定がずれるため。 */
+  .scroller {
+    direction: rtl;               /* 右端を起点にして、左へはみ出した分もスクロールで届くようにする */
+    overflow-x: auto; overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    border: 2px solid var(--line);
+    background: var(--paper);
+  }
+  /* 用紙はよこ書きの横並び（右から左）。1問ずつが、たて書きの列になる。
+     たて書きの中身を横にはみ出させない作りなので、iPhoneでも幅とスクロールが正しく出る。 */
+  .sheet {
+    display: flex; flex-direction: row; gap: 26px;
+    width: max-content; min-width: 100%;
+    height: var(--sheet-h);
+    padding: 16px 14px;
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+  }
+  .q {
+    writing-mode: vertical-rl;
+    direction: ltr;
+    flex: none;
+    height: 100%;
+  }
+  .guide {
+    background: var(--paper); border: 1px solid var(--line-soft); border-left: 4px solid var(--accent);
+    border-radius: 6px; padding: 10px 12px; margin: 0 0 12px; font-size: 14px;
+  }
+  .guide p { margin: 0; }
+  .guide a { color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .sheet-wrap { position: relative; }
+  .sheet-wrap::before {
+    content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: 40px; pointer-events: none;
+    background: linear-gradient(to right, rgba(34,32,28,.35), rgba(34,32,28,0));
+    opacity: 0; transition: opacity .2s; z-index: 1;
+  }
+  .sheet-wrap.more-left::before { opacity: 1; }
+  .peek {
+    position: absolute; left: 8px; top: 110px; z-index: 2;
+    width: 36px; height: 72px; border-radius: 18px; padding: 0;
+    background: var(--accent); color: #fff; border: none; font-size: 18px; line-height: 1;
+    box-shadow: 0 2px 8px rgba(0,0,0,.3); display: none;
+  }
+  .sheet-wrap.more-left .peek { display: block; animation: nudge 1.4s ease-in-out 3; }
+  @keyframes nudge { 0%,100% { transform: translateX(0); } 50% { transform: translateX(-5px); } }
+  .scrollbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin: 0 0 6px; font-size: 14px;
+  }
+  .scrollbar button { padding: 6px 12px; font-size: 14px; }
+  .scrollbar .where { text-align: center; flex: 1; font-weight: 600; color: var(--accent); }
+  .qhead { font-weight: 600; }
+  .qno { font-size: 17px; }
+  .lv {
+    font-family: "Hiragino Sans", "Yu Gothic", sans-serif;
+    font-size: 11px; font-weight: 600; color: var(--accent);
+    border: 1px solid var(--accent); border-radius: 3px; padding: 6px 1px; margin-top: 10px;
+  }
+  .tcy { text-combine-upright: all; -webkit-text-combine: horizontal; }
+  .qtext { margin: 0 6px 0 10px; line-height: 1.8; }
+  .ans { display: flex; flex-direction: row; cursor: text; }
+  .prefix { align-self: flex-start; margin-bottom: 4px; }
+  .suffix { align-self: flex-end; margin-top: 4px; }
+  .grid {
+    writing-mode: horizontal-tb;
+    display: flex; flex-direction: row-reverse; flex: none;
+    padding: 1px 0 0 1px;
+  }
+  .col { display: flex; flex-direction: column; }
+  .cell {
+    width: var(--cell); height: var(--cell);
+    margin: -1px 0 0 -1px;
+    border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-size: calc(var(--cell) * .68); line-height: 1; background: #fff;
+  }
+  .cell span { writing-mode: vertical-rl; }
+  .cell.five { border-bottom: 2px solid var(--ink); }
+  .cell.cur { background: #e3efe9; }
+  .ans.focus .grid { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ---- 入力らん（よこ書き） ---- */
+  .inputs { margin-top: 18px; }
+  .field { background: var(--paper); border: 1px solid var(--line-soft); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+  .field label { display: flex; justify-content: space-between; align-items: baseline; font-weight: 600; margin-bottom: 6px; }
+  .count { font-weight: 400; font-size: 14px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .count.over { color: var(--warn); font-weight: 600; }
+  textarea, input[type=text] {
+    width: 100%; font: inherit; color: inherit; padding: 9px 10px;
+    border: 1px solid var(--line); border-radius: 6px; background: #fff;
+  }
+  textarea { resize: vertical; min-height: 4.4em; }
+  textarea:focus, input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .hint { font-size: 13px; color: var(--sub); margin: 4px 0 0; }
+  .field label.check { justify-content: flex-start; gap: 8px; align-items: flex-start; font-weight: 400; margin-bottom: 0; }
+  .check input { margin-top: .45em; width: 18px; height: 18px; flex: none; }
+  .actions { text-align: center; margin-top: 18px; }
+  .sendnote {
+    background: var(--paper); border: 1px solid var(--line-soft); border-radius: 8px;
+    padding: 10px 12px; margin: 0 auto 12px; max-width: 520px; font-size: 14px; text-align: left;
+  }
+  .sendnote p { margin: 0; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer; border-radius: 6px;
+    padding: 12px 22px; border: 2px solid var(--accent); background: var(--accent); color: #fff;
+  }
+  button.ghost { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .err { color: var(--warn); font-weight: 600; min-height: 1.7em; margin: 8px 0 0; text-align: center; }
+
+  /* ---- 見直し ---- */
+  .overlay { position: fixed; inset: 0; background: rgba(34,32,28,.55); display: none; align-items: center; justify-content: center; padding: 14px; z-index: 10; }
+  .overlay.show { display: flex; }
+  .dialog { background: var(--paper); border-radius: 10px; padding: 20px; width: 100%; max-width: 520px; max-height: 90vh; overflow: auto; }
+  .dialog h2 { font-size: 18px; margin: 0 0 10px; }
+  .rv { border-top: 1px solid var(--line-soft); padding: 10px 0; }
+  .rv b { display: block; font-size: 14px; color: var(--sub); }
+  .rv p { margin: 2px 0 0; word-break: break-all; }
+  .rv .empty { color: var(--warn); }
+  .rv .rvq {
+    margin: 4px 0 6px; padding: 6px 10px; font-size: 14px; color: var(--sub);
+    background: var(--bg); border-radius: 6px;
+  }
+  .rv .rva { padding-left: 2px; }
+  .rv .tag { display: inline-block; font-size: 12px; font-weight: 600; color: var(--accent); margin-right: 6px; }
+  .dialog .actions { display: flex; gap: 10px; justify-content: flex-end; }
+  /* ---- 印刷ボタン ---- */
+  .printrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; }
+  .printrow p { margin: 0; font-size: 13px; color: var(--sub); }
+  .printrow button { padding: 8px 14px; font-size: 14px; flex: none; }
+  .printhead { display: none; }
+
+  .psheet { display: none; }
+
+  /* ---- 印刷（手書き用の解答用紙）：A4よこ、マス目は8mm、1列は15マスまで ---- */
+  @page { size: A4 landscape; margin: 10mm; }
+  @media print {
+    html, body { background: #fff !important; }
+    body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .page { max-width: none; padding: 0; }
+    .kai, .guide, .printrow, .scrollbar, .sheet-wrap, .inputs, .field, .actions, .sendnote,
+    #done, #loading, .overlay { display: none !important; }
+    h1 { font-size: 18pt; margin: 0 0 2mm; }
+    .printhead {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      font-size: 11pt; margin: 0 0 3mm; padding-bottom: 2mm; border-bottom: 1px solid #000;
+    }
+    .printhead .nm { display: inline-block; width: 70mm; border-bottom: 1px solid #000; margin-left: 2mm; }
+    .psheet {
+      display: flex; flex-direction: row; direction: rtl; flex-wrap: wrap; gap: 10mm;
+      height: 158mm; padding: 6mm;
+      border: 1.5px solid #000; background: #fff;
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    .pq { writing-mode: vertical-rl; direction: ltr; flex: none; height: 100%; font-size: 12pt; }
+    .pq .lv { font-size: 8pt; }
+    .pq .cell { width: 8mm; height: 8mm; font-size: 1px; border-color: #000; background: #fff; }
+    /* 5字ごとの区切り線：次のマスの上の線に隠れないよう、前に出して太く描く */
+    .pq .cell.five { border-bottom: 0.8mm solid #000; position: relative; z-index: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>ちいかわ国語 解答用紙</h1>
+  <p class="kai" id="kai"></p>
+
+  <div class="notice" id="loading">読みこんでいます…</div>
+
+  <div id="main" hidden>
+    <div class="printhead" aria-hidden="true">
+      <span id="printKai"></span>
+      <span>名前<span class="nm"></span></span>
+    </div>
+    <div class="printrow">
+      <p>紙に書いて解きたいときは、解答用紙を印刷できます。</p>
+      <button type="button" class="ghost" id="print">解答用紙を印刷</button>
+    </div>
+    <div class="guide">
+      <p><strong id="total"></strong>答えは、用紙の下の<a href="#inputs" id="toInputs">入力らん ↓</a>に書きます。書いた字がマス目に入ります。</p>
+      <p id="scrollGuide" hidden>用紙に入りきらない問題は、<strong>左へスクロール</strong>すると見えます。</p>
+    </div>
+    <div class="scrollbar" id="scrollbar" hidden>
+      <button type="button" class="ghost" id="goLeft">◀ 続き</button>
+      <span class="where" id="where"></span>
+      <button type="button" class="ghost" id="goRight">もどる ▶</button>
+    </div>
+    <div class="sheet-wrap" id="sheetWrap">
+      <div class="scroller" id="scroller">
+        <div class="sheet" id="sheet"></div>
+      </div>
+      <button type="button" class="peek" id="peek" aria-label="用紙の続き（左）を見る">◀</button>
+    </div>
+    <div class="psheet" id="psheet" aria-hidden="true"></div>
+
+    <div class="inputs" id="inputs"></div>
+
+    <div class="field">
+      <label for="nick">ニックネーム<span class="count">20字まで</span></label>
+      <input type="text" id="nick" maxlength="40" autocomplete="off">
+      <p class="hint">本名や学校名は書かないでください。</p>
+    </div>
+    <div class="field">
+      <label class="check"><input type="checkbox" id="share"><span>この答えをスペースやXで紹介してもよい</span></label>
+    </div>
+
+    <div class="actions">
+      <div class="sendnote">
+        <p><strong>1問だけでも送信できます。</strong>解けた問いだけ書いて送ってください。書かなかった問いは空らんのまま届きます。</p>
+      </div>
+      <button type="button" id="review">見直しをして送信</button>
+      <p class="err" id="err" role="alert"></p>
+    </div>
+  </div>
+
+  <div class="notice" id="done" hidden>
+    <p><strong>送信しました。</strong></p>
+    <p>解説はスペースで行います。</p>
+  </div>
+</div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="rvTitle">
+  <div class="dialog">
+    <h2 id="rvTitle">見直し</h2>
+    <div id="rvBody"></div>
+    <p class="err" id="rvErr" role="alert"></p>
+    <div class="actions">
+      <button type="button" class="ghost" id="back">直す</button>
+      <button type="button" id="send">送信する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KANJI = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  var NICK_MAX = 20;
+  /* 解答用紙をGASの外（GitHub Pagesなど）に置くときは、ここにGASの /exec のURLを入れる。
+     GASの中で開いたときは使わない。 */
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzS7_1kmV_PxfQkEUJl854AGCLb9bEe9rnonhFh3G0AvMByrvBlSDsS-eWmULhqHss4/exec';
+  var hasGas = typeof google !== 'undefined' && google.script && google.script.run;
+  var hasApi = !hasGas && /^https:\/\/script\.google\.com\//.test(API_URL);
+
+  /* GASの外から、問題の読み込みと答案の送信をする */
+  function apiGet(kai, ok, ng) {
+    fetch(API_URL + '?api=form&kai=' + encodeURIComponent(kai || ''))
+      .then(function (r) { return r.json(); }).then(ok).catch(ng);
+  }
+  function apiPost(payload, ok, ng) {
+    /* text/plain で送ると、事前確認（プリフライト）なしでGASに届く */
+    fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); }).then(ok).catch(ng);
+  }
+  var data = null;
+  var fields = {};   // 問番号 → {q, input, cells, count, ans}
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function qLabel(no) { return '問' + (KANJI[no] || no); }
+  function chars(s) { return Array.from(String(s).replace(/[\r\n\t]/g, '')); }
+
+  /* 1列のマス数。5の倍数の字数がきれいに割り切れる高さを選ぶ */
+  function makeGrid(limit, rows) {
+    var grid = el('div', 'grid'), cells = [];
+    for (var i = 0; i < limit; i += rows) {
+      var col = el('div', 'col');
+      for (var j = i; j < Math.min(i + rows, limit); j++) {
+        var cell = el('div', 'cell' + ((j + 1) % 5 === 0 && j + 1 < limit && (j + 1) % rows !== 0 ? ' five' : ''));
+        cell.appendChild(el('span'));
+        col.appendChild(cell);
+        cells.push(cell);
+      }
+      grid.appendChild(col);
+    }
+    return { grid: grid, cells: cells };
+  }
+
+  /* 印刷用（A4よこ）は1列を15マスまでにする。用紙の高さに8mmのマスが収まるように */
+  function printRowsFor(limit) {
+    if (limit <= 15) return limit;
+    var c = [15, 10];
+    for (var i = 0; i < c.length; i++) if (limit % c[i] === 0) return c[i];
+    return 15;
+  }
+  function makePrintSection(q) {
+    var sec = el('section', 'pq');
+    var head = el('div', 'qhead');
+    head.appendChild(el('span', 'qno', qLabel(q.no)));
+    if (q.level) {
+      var lv = el('span', 'lv', 'ちいかわ偏差値');
+      lv.appendChild(el('span', 'tcy', q.level));
+      head.appendChild(lv);
+    }
+    sec.appendChild(head);
+    sec.appendChild(el('p', 'qtext', q.text));
+    var ans = el('div', 'ans');
+    if (q.prefix) ans.appendChild(el('span', 'prefix', q.prefix));
+    ans.appendChild(makeGrid(q.limit, printRowsFor(q.limit)).grid);
+    if (q.suffix) ans.appendChild(el('span', 'suffix', q.suffix));
+    sec.appendChild(ans);
+    return sec;
+  }
+
+  function rowsFor(limit) {
+    if (limit <= 25) return limit;
+    var c = [20, 25, 15];
+    for (var i = 0; i < c.length; i++) if (limit % c[i] === 0) return c[i];
+    return 20;
+  }
+
+  function showNotice(msg) {
+    $('loading').hidden = false;
+    $('loading').textContent = msg;
+    $('main').hidden = true;
+  }
+
+  function build() {
+    $('kai').textContent = '第' + data.kai + '回';
+    if (!data.open) { showNotice('第' + data.kai + '回の受付は終わりました。'); return; }
+
+    var sheet = $('sheet'), inputs = $('inputs'), maxRows = 0;
+    $('total').textContent = 'この回は全' + data.questions.length + '問です。';
+    data.questions.forEach(function (q) {
+      var rows = rowsFor(q.limit);
+      maxRows = Math.max(maxRows, rows);
+
+      /* --- 解答用紙側 --- */
+      var sec = el('section', 'q');
+      var head = el('div', 'qhead');
+      head.appendChild(el('span', 'qno', qLabel(q.no)));
+      if (q.level) {
+        var lv = el('span', 'lv', 'ちいかわ偏差値');
+        lv.appendChild(el('span', 'tcy', q.level));   // 数字は横に倒さず、1マスに立てて並べる
+        head.appendChild(lv);
+      }
+      sec.appendChild(head);
+      sec.appendChild(el('p', 'qtext', q.text));
+
+      var ans = el('div', 'ans');
+      if (q.prefix) ans.appendChild(el('span', 'prefix', q.prefix));
+      var g = makeGrid(q.limit, rows), grid = g.grid, cells = g.cells;
+      ans.appendChild(grid);
+      if (q.suffix) ans.appendChild(el('span', 'suffix', q.suffix));
+      sec.appendChild(ans);
+      sheet.appendChild(sec);
+      $('psheet').appendChild(makePrintSection(q));
+
+      /* --- 入力らん側 --- */
+      var f = el('div', 'field');
+      var lab = el('label');
+      lab.htmlFor = 'in' + q.no;
+      lab.appendChild(el('span', null, qLabel(q.no) + 'の入力らん'));
+      var count = el('span', 'count');
+      lab.appendChild(count);
+      var ta = el('textarea');
+      ta.id = 'in' + q.no;
+      ta.rows = q.limit > 25 ? 3 : 2;
+      ta.setAttribute('autocomplete', 'off');
+      f.appendChild(lab);
+      f.appendChild(ta);
+      f.appendChild(el('p', 'hint', '句読点やかぎかっこも一字に数えます。'));
+      inputs.appendChild(f);
+
+      fields[q.no] = { q: q, input: ta, cells: cells, count: count, ans: ans };
+      ta.addEventListener('input', function () { render(q.no); saveDraft(); });
+      ta.addEventListener('focus', function () { ans.classList.add('focus'); ans.scrollIntoView({ block: 'nearest', inline: 'nearest' }); setTimeout(updateScroll, 400); });
+      ta.addEventListener('blur', function () { ans.classList.remove('focus'); });
+      ans.addEventListener('click', function () { ta.focus(); });
+    });
+
+    loadDraft();
+    data.questions.forEach(function (q) { render(q.no); });
+    $('loading').hidden = true;
+    $('main').hidden = false;
+    /* 用紙の高さ：いちばん長い列＋前後に付く言葉のぶん */
+    document.documentElement.style.setProperty('--sheet-h', (maxRows * 21 + 110) + 'px');
+    $('printKai').textContent = 'ちいかわ国語　第' + data.kai + '回';
+    fitWidth();
+    toStart();
+    watchScroll();
+  }
+
+  /* ---- 横スクロールの案内 ----
+     外枠は右から左へ進む向き（rtl）。scrollLeft は 0（右端・問一）から左へ行くほど負になる。 */
+  /* 用紙の幅を、中身の幅を足し合わせて決める。
+     iPhoneのSafariは、たて書きの要素の幅を中身に合わせてくれないことがあるため。 */
+  /* 1問ずつ、中身の幅を測って列の幅を決める。
+     iPhoneのSafariは、たて書きの要素の幅を中身に合わせてくれないことがあるため。 */
+  function fitWidth() {
+    Array.prototype.forEach.call($('sheet').children, function (c) {
+      c.style.width = '';
+      var w = Math.max(c.scrollWidth, c.getBoundingClientRect().width);
+      c.style.width = Math.ceil(w) + 'px';
+    });
+  }
+  /* 実際の位置で、外枠からはみ出している問題があるかを見る（スクロール量の数値に頼らない） */
+  function edges() {
+    var sc = $('scroller').getBoundingClientRect(), qs = $('sheet').children;
+    if (!qs.length) return { left: false, right: false };
+    var first = qs[0].getBoundingClientRect(), last = qs[qs.length - 1].getBoundingClientRect();
+    return { left: last.left < sc.left - 2, right: first.right > sc.right + 2 };
+  }
+  function scrollInfo() {
+    var sc = $('scroller');
+    var max = sc.scrollWidth - sc.clientWidth;
+    return { sc: sc, max: max, x: Math.abs(sc.scrollLeft) };   // x：右端から左へ進んだ量
+  }
+  function toStart() {
+    var sc = $('scroller');
+    sc.scrollLeft = 0;                       // 右端（問一）を見せる
+    updateScroll();
+  }
+  function updateScroll() {
+    var i = scrollInfo(), e = edges();
+    var scrollable = i.max > 4 || e.left || e.right;
+    $('scrollGuide').hidden = !scrollable;
+    $('scrollbar').hidden = !scrollable;
+    if (!scrollable) { $('sheetWrap').className = 'sheet-wrap'; return; }
+    var moreLeft = e.left || i.x < i.max - 4, moreRight = e.right || i.x > 4;
+    if (!e.left && i.max > 4 && i.x >= i.max - 4) moreLeft = false;
+    $('sheetWrap').className = 'sheet-wrap' + (moreLeft ? ' more-left' : '');
+    $('goLeft').disabled = !moreLeft;
+    $('goRight').disabled = !moreRight;
+    $('where').textContent = moreLeft ? '◀ 左に続きがあります' : 'いちばん最後です';
+  }
+  function scrollSheet(dir) {
+    var sc = $('scroller');
+    sc.scrollBy({ left: dir * sc.clientWidth * 0.8, behavior: 'smooth' });
+  }
+  var watching = false;
+  function watchScroll() {
+    if (watching) return;
+    watching = true;
+    $('scroller').addEventListener('scroll', updateScroll, { passive: true });
+    window.addEventListener('resize', function () { fitWidth(); updateScroll(); });
+    window.addEventListener('orientationchange', function () { setTimeout(function () { fitWidth(); toStart(); }, 300); });
+    if (window.ResizeObserver) new ResizeObserver(function () { updateScroll(); }).observe($('scroller'));
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { fitWidth(); toStart(); });
+    /* 画面の大きさが決まりきる前に測ることがあるので、少しあとにも測り直す */
+    setTimeout(function () { fitWidth(); toStart(); }, 300);
+    setTimeout(function () { fitWidth(); updateScroll(); }, 1200);
+  }
+
+  function render(no) {
+    var f = fields[no], cs = chars(f.input.value), limit = f.q.limit;
+    f.cells.forEach(function (cell, i) {
+      cell.firstChild.textContent = cs[i] || '';
+      cell.classList.toggle('cur', i === cs.length);
+    });
+    var over = cs.length - limit;
+    f.count.textContent = over > 0 ? cs.length + '字（' + over + '字オーバー）' : cs.length + ' / ' + limit + '字';
+    f.count.classList.toggle('over', over > 0);
+  }
+
+  /* ---- 下書き（このブラウザの中だけ） ---- */
+  function draftKey() { return 'chiikawa-kokugo-' + data.kai; }
+  function saveDraft() {
+    try {
+      var d = { nick: $('nick').value, share: $('share').checked, a: {} };
+      Object.keys(fields).forEach(function (no) { d.a[no] = fields[no].input.value; });
+      localStorage.setItem(draftKey(), JSON.stringify(d));
+    } catch (e) {}
+  }
+  function loadDraft() {
+    try {
+      var d = JSON.parse(localStorage.getItem(draftKey()) || 'null');
+      if (!d) return;
+      $('nick').value = d.nick || '';
+      $('share').checked = !!d.share;
+      Object.keys(fields).forEach(function (no) { if (d.a && d.a[no]) fields[no].input.value = d.a[no]; });
+    } catch (e) {}
+  }
+  function clearDraft() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
+
+  /* ---- 見直し → 送信 ---- */
+  function collect() {
+    var answers = {};
+    Object.keys(fields).forEach(function (no) { answers[no] = chars(fields[no].input.value).join('').trim(); });
+    return { kai: data.kai, nickname: $('nick').value.trim(), share: $('share').checked, answers: answers };
+  }
+
+  function openReview() {
+    var p = collect(), err = '', any = false;
+    data.questions.forEach(function (q) {
+      var n = chars(p.answers[q.no]).length;
+      if (n > 0) any = true;
+      if (n > q.limit && !err) err = qLabel(q.no) + 'が' + q.limit + '字をこえています。';
+    });
+    if (!any) err = 'どれか1問は答えを書いてから送信してください。';
+    if (!err && chars(p.nickname).length > NICK_MAX) err = 'ニックネームは' + NICK_MAX + '字以内にしてください。';
+    $('err').textContent = err;
+    if (err) return;
+
+    var body = $('rvBody');
+    body.textContent = '';
+    data.questions.forEach(function (q) {
+      var a = p.answers[q.no], box = el('div', 'rv');
+      box.appendChild(el('b', null, qLabel(q.no) + (q.level ? '　ちいかわ偏差値' + q.level : '')));
+      var qt = el('p', 'rvq');
+      qt.appendChild(el('span', 'tag', '問題'));
+      qt.appendChild(document.createTextNode(q.text));
+      box.appendChild(qt);
+      var at = el('p', a ? 'rva' : 'rva empty');
+      at.appendChild(el('span', 'tag', '答え（' + chars(a).length + ' / ' + q.limit + '字）'));
+      at.appendChild(document.createTextNode(a ? q.prefix + a + q.suffix : '書いていません。この問いは空らんのまま送ります。'));
+      box.appendChild(at);
+      body.appendChild(box);
+    });
+    var who = el('div', 'rv');
+    who.appendChild(el('b', null, 'ニックネーム'));
+    who.appendChild(el('p', null, p.nickname || '（なし）'));
+    who.appendChild(el('p', null, p.share ? '紹介してもよい' : '紹介しない'));
+    body.appendChild(who);
+
+    $('rvErr').textContent = '';
+    $('overlay').classList.add('show');
+    $('overlay').querySelector('.dialog').scrollTop = 0;   // 問一から読めるように、いちばん上を見せる
+    $('send').focus({ preventScroll: true });
+  }
+
+  function closeReview() { $('overlay').classList.remove('show'); $('review').focus(); }
+
+  function send() {
+    var btn = $('send'), p = collect();
+    btn.disabled = true; $('back').disabled = true; btn.textContent = '送信中…';
+    function finish(res) {
+      btn.disabled = false; $('back').disabled = false; btn.textContent = '送信する';
+      if (res && res.ok) {
+        clearDraft();
+        $('overlay').classList.remove('show');
+        $('main').hidden = true;
+        $('done').hidden = false;
+        window.scrollTo(0, 0);
+      } else {
+        $('rvErr').textContent = (res && res.message) || '送信できませんでした。少し待ってからもう一度ためしてください。';
+      }
+    }
+    if (hasGas) {
+      google.script.run
+        .withSuccessHandler(finish)
+        .withFailureHandler(function () { finish(null); })
+        .submitAnswers(p);
+    } else if (hasApi) {
+      apiPost(p, finish, function () { finish(null); });
+    } else {
+      setTimeout(function () { finish({ ok: true }); }, 500);   // プレビュー用（保存されない）
+    }
+  }
+
+  $('goLeft').addEventListener('click', function () { scrollSheet(-1); });
+  $('peek').addEventListener('click', function () { scrollSheet(-1); });
+  $('goRight').addEventListener('click', function () { scrollSheet(1); });
+  $('print').addEventListener('click', function () {
+    try { window.print(); }
+    catch (e) { $('err').textContent = '印刷を始められませんでした。ブラウザのメニューから印刷してください。'; }
+  });
+  $('toInputs').addEventListener('click', function (e) {
+    e.preventDefault();
+    $('inputs').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    var first = $('inputs').querySelector('textarea');
+    if (first) setTimeout(function () { first.focus({ preventScroll: true }); }, 400);
+  });
+  $('review').addEventListener('click', openReview);
+  $('back').addEventListener('click', closeReview);
+  $('send').addEventListener('click', send);
+  $('nick').addEventListener('input', saveDraft);
+  $('share').addEventListener('change', saveDraft);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && $('overlay').classList.contains('show') && !$('send').disabled) closeReview();
+  });
+
+  /* ---- 起動 ---- */
+  function start(d) {
+    if (!d || d.error) { showNotice((d && d.error) || '読みこめませんでした。'); return; }
+    data = d;
+    build();
+  }
+  if (hasGas) {
+    google.script.url.getLocation(function (loc) {
+      var kai = (loc.parameter && loc.parameter.kai) || '';
+      google.script.run
+        .withSuccessHandler(start)
+        .withFailureHandler(function () { start(null); })
+        .getFormData(kai);
+    });
+  } else if (hasApi) {
+    var kai = new URLSearchParams(location.search).get('kai') || '';
+    apiGet(kai, start, function () { start(null); });
+  } else {
+    /* GASの外で開いたとき用の見本データ */
+    start({ kai: 1, open: true, questions: [
+      { no: 1, level: '40', text: '（サンプル）ここに問一の問題文を書きます。五十字以内で答えなさい。', limit: 50, prefix: '', suffix: '' },
+      { no: 2, level: '50', text: '（サンプル）ここに問二の問題文を書きます。空らんに合う言葉を十字以内で答えなさい。', limit: 10, prefix: '', suffix: '気持ち。' }
+    ] });
+  }
+})();
+</script>
+</body>
+</html>
